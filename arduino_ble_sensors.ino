@@ -1,13 +1,17 @@
 /*
  * Arduino Nano 33 BLE Sense Rev2 - Envoi de données capteurs via BLE
- * Capteurs: Lumière, Accéléromètre, Son
- * Note: Pour le capteur de poids, vous devrez ajouter un HX711 + cellule de charge
+ * Capteurs: Lumière (APDS9960), Accéléromètre (BMI270), Son (MP34DT06JTR)
+ * Capteur de poids: PRES02 2kg JOY-IT (FSR analogique)
  */
 
 #include <ArduinoBLE.h>
 #include <Arduino_BMI270_BMM150.h>  // Accéléromètre/Gyroscope
 #include <Arduino_APDS9960.h>       // Capteur de lumière et proximité
 #include <PDM.h>                    // Microphone
+
+// Configuration du capteur de poids PRES02
+#define FORCE_SENSOR_PIN A0         // Pin analogique pour le PRES02
+#define MAX_FORCE_KG 2.0            // Capacité maximale du capteur (2kg)
 
 // UUID personnalisés pour le service BLE
 #define SERVICE_UUID        "19b10000-e8f2-537e-4f6c-d104768a1214"
@@ -33,7 +37,12 @@ volatile int samplesRead;
 float accelX, accelY, accelZ;
 int lightLevel;
 float soundLevel;
-float weight = 0.0; // À implémenter avec HX711
+float forceKg = 0.0;
+
+// Variables de calibration pour le PRES02
+int forceZero = 0;              // Valeur à vide (sera calibré au démarrage)
+int forceMax = 4095;            // Valeur ADC maximale (12 bits)
+float calibrationFactor = 1.0;  // Facteur de correction
 
 void setup() {
   Serial.begin(9600);
@@ -62,6 +71,27 @@ void setup() {
     while (1);
   }
   Serial.println("Microphone initialisé");
+
+  // Initialisation du capteur de force PRES02
+  pinMode(FORCE_SENSOR_PIN, INPUT);
+  analogReadResolution(12);  // Résolution 12 bits (0-4095)
+
+  // Calibration à vide
+  Serial.println("Calibration du capteur de force...");
+  Serial.println("Assurez-vous qu'aucune charge n'est appliquée");
+  delay(2000);
+
+  // Moyenne de 50 lectures pour calibration à vide
+  long sum = 0;
+  for (int i = 0; i < 50; i++) {
+    sum += analogRead(FORCE_SENSOR_PIN);
+    delay(20);
+  }
+  forceZero = sum / 50;
+
+  Serial.print("Valeur à vide: ");
+  Serial.println(forceZero);
+  Serial.println("Capteur de force PRES02 initialisé");
 
   // Initialisation BLE
   if (!BLE.begin()) {
@@ -155,10 +185,28 @@ void loop() {
         samplesRead = 0;
       }
 
-      // TODO: Lire le capteur de poids (HX711)
-      // Pour l'instant, on envoie une valeur fixe
-      // weight = scale.get_units();  // Décommenter si HX711 est configuré
-      weightCharacteristic.writeValue(weight);
+      // Lire le capteur de force PRES02
+      int forceRaw = analogRead(FORCE_SENSOR_PIN);
+
+      // Conversion en kg (0-2kg)
+      if (forceRaw > forceZero) {
+        // Valeur normalisée entre 0 et 1
+        float normalized = (float)(forceRaw - forceZero) / (forceMax - forceZero);
+        // Conversion en kg avec facteur de calibration
+        forceKg = normalized * MAX_FORCE_KG * calibrationFactor;
+        // Limiter aux valeurs positives
+        forceKg = max(0.0f, forceKg);
+      } else {
+        forceKg = 0.0;
+      }
+
+      weightCharacteristic.writeValue(forceKg);
+
+      Serial.print("Force: ");
+      Serial.print(forceKg, 3);
+      Serial.print(" kg (raw: ");
+      Serial.print(forceRaw);
+      Serial.println(")");
 
       delay(100); // Délai entre les lectures
     }

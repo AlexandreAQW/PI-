@@ -5,13 +5,19 @@
 1. **Arduino Nano 33 BLE Sense Rev2**
 2. **PC avec Bluetooth** (Windows/Linux/Mac)
 3. **Câble USB** pour programmer l'Arduino
-4. **(Optionnel) Capteur de poids HX711 + Cellule de charge** pour mesurer le poids
+4. **Capteur de force PRES02 2kg (JOY-IT)** pour mesurer la pression/poids
 
-## Capteurs intégrés à l'Arduino Nano 33 BLE Sense Rev2
+## Capteurs intégrés et externes
+
+### Intégrés à l'Arduino Nano 33 BLE Sense Rev2
 
 - **BMI270**: Accéléromètre et gyroscope
 - **APDS9960**: Capteur de lumière, couleur et proximité
 - **MP34DT06JTR**: Microphone numérique
+
+### Externe à connecter
+
+- **PRES02 (JOY-IT)**: Capteur de force FSR 2kg (sortie analogique)
 
 ## Installation
 
@@ -91,50 +97,42 @@ Niveau sonore: 125.50
 Poids: 0.00 kg
 ```
 
-## Ajout du capteur de poids (optionnel)
+## Installation du capteur de force PRES02
 
-Pour ajouter un capteur de poids, vous aurez besoin de:
+### Matériel
+- **Capteur PRES02** 2kg de JOY-IT (FSR - Force Sensing Resistor)
 
-1. **Module HX711** (convertisseur analogique-numérique pour cellule de charge)
-2. **Cellule de charge** (load cell)
+### Câblage PRES02 vers Arduino
 
-### Câblage HX711 vers Arduino:
-- VCC → 5V (ou 3.3V selon le module)
-- GND → GND
-- DT → Pin digital (par exemple D2)
-- SCK → Pin digital (par exemple D3)
+```
+PRES02          Arduino Nano 33 BLE
+Rouge    →      3.3V
+Noir     →      GND
+Jaune    →      A0 (pin analogique)
+```
 
-### Modification du code Arduino:
+### Configuration
 
-1. Installer la bibliothèque `HX711`:
-   ```
-   Outils > Gérer les bibliothèques > Rechercher "HX711"
-   ```
+Le code fourni est déjà configuré pour le PRES02. Le capteur se calibre automatiquement au démarrage.
 
-2. Ajouter au début du code:
+**Important**:
+1. Ne placez **aucune charge** sur le capteur lors du démarrage
+2. Attendez 2 secondes pour la calibration automatique
+3. Le capteur est prêt à mesurer de 0 à 2kg
+
+### Calibration fine (optionnel)
+
+Pour améliorer la précision :
+
+1. Placer un poids connu (ex: 1kg)
+2. Noter la valeur affichée dans le moniteur série
+3. Calculer : `facteur = poids_réel / poids_mesuré`
+4. Modifier dans le code Arduino ligne ~36:
    ```cpp
-   #include <HX711.h>
-
-   #define LOADCELL_DOUT_PIN  2
-   #define LOADCELL_SCK_PIN   3
-
-   HX711 scale;
+   float calibrationFactor = 1.176;  // Votre valeur
    ```
 
-3. Dans `setup()`, ajouter:
-   ```cpp
-   scale.begin(LOADCELL_DOUT_PIN, LOADCELL_SCK_PIN);
-   scale.set_scale(2280.f);  // Facteur de calibration (à ajuster)
-   scale.tare();             // Remise à zéro
-   ```
-
-4. Dans `loop()`, remplacer la ligne TODO par:
-   ```cpp
-   if (scale.is_ready()) {
-     weight = scale.get_units(10);  // Moyenne de 10 lectures
-     weightCharacteristic.writeValue(weight);
-   }
-   ```
+**Guide complet**: Voir `GUIDE_PRES02.md` pour câblage détaillé, calibration avancée, filtrage et dépannage.
 
 ## Dépannage
 
@@ -168,8 +166,13 @@ Pour ajouter un capteur de poids, vous aurez besoin de:
 ```
 .
 ├── arduino_ble_sensors.ino   # Code Arduino (capteurs → BLE)
-├── pc_ble_receiver.py        # Script Python PC (BLE → affichage)
-└── README_BLE.md             # Ce fichier
+├── pc_ble_receiver.py        # Script Python (BLE → affichage terminal)
+├── pc_ble_visualizer.py      # Script Python (BLE → graphiques)
+├── pc_ble_logger.py          # Script Python (BLE → CSV)
+├── requirements.txt          # Dépendances Python
+├── README_BLE.md             # Documentation complète (ce fichier)
+├── GUIDE_PRES02.md           # Guide du capteur de force PRES02
+└── QUICKSTART.md             # Guide de démarrage rapide
 ```
 
 ## Personnalisation

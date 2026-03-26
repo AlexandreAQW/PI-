@@ -64,7 +64,7 @@ Enregistre toutes les données dans un fichier CSV horodaté.
 ├── 💾 pc_ble_logger.py             # Enregistrement CSV
 ├── 📋 requirements.txt             # Dépendances Python
 ├── 📖 README_BLE.md                # Documentation complète
-├── ⚙️ GUIDE_POIDS_HX711.md         # Guide capteur de poids
+├── ⚙️ GUIDE_PRES02.md              # Guide capteur PRES02
 └── 🚀 QUICKSTART.md                # Ce fichier
 ```
 
@@ -75,9 +75,7 @@ Enregistre toutes les données dans un fichier CSV horodaté.
 | **Accéléromètre** | BMI270 | X, Y, Z (g) |
 | **Lumière** | APDS9960 | Intensité (0-65535) |
 | **Son** | MP34DT06JTR | Niveau (amplitude) |
-| **Poids** | HX711* | Poids (kg) |
-
-*Nécessite un module HX711 externe + cellule de charge (voir GUIDE_POIDS_HX711.md)
+| **Force/Poids** | PRES02 (JOY-IT) | Force (0-2 kg) |
 
 ## ⚠️ Dépannage rapide
 
@@ -124,9 +122,9 @@ Poids: 0.00 kg
 
 ## 🎯 Prochaines étapes
 
-1. ✅ Tester la connexion de base
-2. 📝 Adapter le code à vos besoins
-3. ⚙️ Ajouter le capteur de poids (optionnel)
+1. ✅ Connecter le capteur PRES02 (voir GUIDE_PRES02.md)
+2. ✅ Tester la connexion de base
+3. 📝 Adapter le code à vos besoins
 4. 📊 Créer votre propre visualisation
 5. 🔬 Analyser les données enregistrées
 
