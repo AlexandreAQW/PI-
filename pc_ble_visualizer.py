@@ -213,18 +213,26 @@ class SensorDataVisualizer:
             print("Impossible de se connecter à l'Arduino")
             return
 
-        # Créer les graphiques
         self.create_plots()
 
-        # Animation
-        ani = FuncAnimation(self.fig, self.update_plots, interval=100, cache_frame_data=False)
+        # Garder une référence d'animation pour éviter le GC
+        self.ani = FuncAnimation(
+            self.fig, self.update_plots, interval=100, cache_frame_data=False
+        )
+
+        # Fenêtre non bloquante
+        plt.show(block=False)
 
         try:
-            plt.show()
+            # Tant que la fenêtre existe, on laisse tourner UI + asyncio
+            while plt.fignum_exists(self.fig.number):
+                plt.pause(0.05)
+                await asyncio.sleep(0.05)
         except KeyboardInterrupt:
             print("\nArrêt...")
         finally:
             await self.disconnect()
+            plt.close(self.fig)
 
 
 async def main():

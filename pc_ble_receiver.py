@@ -69,7 +69,7 @@ class ArduinoSensorReceiver:
             print(f"Connecté à {address}")
 
             # Vérifier si les services sont disponibles
-            services = await client.get_services()
+            services =client.services
             print("\nServices disponibles:")
             for service in services:
                 print(f"  - {service.uuid}")
