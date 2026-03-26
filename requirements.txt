@@ -1,0 +1,11 @@
+# Dépendances Python pour la communication BLE avec Arduino
+
+# Bibliothèque Bluetooth Low Energy
+bleak>=0.21.0
+
+# Pour la visualisation graphique (optionnel)
+matplotlib>=3.7.0
+numpy>=1.24.0
+
+# Pour l'enregistrement des données (optionnel)
+pandas>=2.0.0
