@@ -1,9 +1,3 @@
-/*
- * Arduino Nano 33 BLE Sense Rev2 - Envoi de données capteurs via BLE
- * Capteurs: Lumière (APDS9960), Accéléromètre (BMI270), Son (MP34DT06JTR)
- * Capteur de poids: PRES02 2kg JOY-IT (FSR analogique)
- */
-
 #include <ArduinoBLE.h>
 #include <Arduino_BMI270_BMM150.h>  // Accéléromètre/Gyroscope
 #include <Arduino_APDS9960.h>       // Capteur de lumière et proximité
@@ -22,10 +16,12 @@
 
 // Service et caractéristiques BLE
 BLEService sensorService(SERVICE_UUID);
-BLECharacteristic accelCharacteristic(ACCEL_CHAR_UUID, BLERead | BLENotify, 12); // 3 floats (x,y,z)
-BLECharacteristic lightCharacteristic(LIGHT_CHAR_UUID, BLERead | BLENotify, 4);  // 1 int
-BLECharacteristic soundCharacteristic(SOUND_CHAR_UUID, BLERead | BLENotify, 4);  // 1 float
-BLECharacteristic weightCharacteristic(WEIGHT_CHAR_UUID, BLERead | BLENotify, 4); // 1 float
+
+// ⚠️ CORRECTION ICI : On utilise les bons types de caractéristiques !
+BLECharacteristic accelCharacteristic(ACCEL_CHAR_UUID, BLERead | BLENotify, 12); // Reste générique pour envoyer un tableau de bytes
+BLEIntCharacteristic lightCharacteristic(LIGHT_CHAR_UUID, BLERead | BLENotify);  
+BLEFloatCharacteristic soundCharacteristic(SOUND_CHAR_UUID, BLERead | BLENotify);  
+BLEFloatCharacteristic weightCharacteristic(WEIGHT_CHAR_UUID, BLERead | BLENotify); 
 
 // Variables pour le microphone
 static const char channels = 1;
@@ -45,7 +41,7 @@ int forceMax = 4095;            // Valeur ADC maximale (12 bits)
 float calibrationFactor = 1.0;  // Facteur de correction
 
 void setup() {
-  Serial.begin(9600);
+  Serial.begin(115200); // Vitesse plus rapide, c'est mieux !
   while (!Serial);
 
   Serial.println("Initialisation des capteurs...");
@@ -110,18 +106,13 @@ void setup() {
 
   BLE.addService(sensorService);
 
-  // Valeurs initiales
+  // Valeurs initiales (CORRIGÉES POUR ÉVITER LES ERREURS)
   byte accelData[12] = {0};
   accelCharacteristic.writeValue(accelData, 12);
-
-  int lightData = 0;
-  lightCharacteristic.writeValue(lightData);
-
-  float soundData = 0.0;
-  soundCharacteristic.writeValue(soundData);
-
-  float weightData = 0.0;
-  weightCharacteristic.writeValue(weightData);
+  
+  lightCharacteristic.writeValue((int)0);
+  soundCharacteristic.writeValue((float)0.0);
+  weightCharacteristic.writeValue((float)0.0);
 
   // Commencer la diffusion
   BLE.advertise();
@@ -129,7 +120,6 @@ void setup() {
 }
 
 void loop() {
-  // Attendre une connexion BLE
   BLEDevice central = BLE.central();
 
   if (central) {
@@ -147,68 +137,41 @@ void loop() {
         memcpy(accelData + 4, &accelY, 4);
         memcpy(accelData + 8, &accelZ, 4);
         accelCharacteristic.writeValue(accelData, 12);
-
-        Serial.print("Accel: X=");
-        Serial.print(accelX);
-        Serial.print(" Y=");
-        Serial.print(accelY);
-        Serial.print(" Z=");
-        Serial.println(accelZ);
       }
 
       // Lire le capteur de lumière
       if (APDS.colorAvailable()) {
         int r, g, b, a;
         APDS.readColor(r, g, b, a);
-        lightLevel = a; // Intensité ambiante
-
-        lightCharacteristic.writeValue(lightLevel);
-
-        Serial.print("Lumière: ");
-        Serial.println(lightLevel);
+        lightLevel = a; 
+        lightCharacteristic.writeValue(lightLevel); // Plus d'erreur ici !
       }
 
       // Lire le niveau sonore
       if (samplesRead) {
-        // Calculer le niveau sonore moyen (RMS)
         float sum = 0;
         for (int i = 0; i < samplesRead; i++) {
           sum += abs(sampleBuffer[i]);
         }
         soundLevel = sum / samplesRead;
-
-        soundCharacteristic.writeValue(soundLevel);
-
-        Serial.print("Son: ");
-        Serial.println(soundLevel);
-
+        soundCharacteristic.writeValue(soundLevel); // Plus d'erreur ici !
         samplesRead = 0;
       }
 
       // Lire le capteur de force PRES02
       int forceRaw = analogRead(FORCE_SENSOR_PIN);
 
-      // Conversion en kg (0-2kg)
       if (forceRaw > forceZero) {
-        // Valeur normalisée entre 0 et 1
         float normalized = (float)(forceRaw - forceZero) / (forceMax - forceZero);
-        // Conversion en kg avec facteur de calibration
         forceKg = normalized * MAX_FORCE_KG * calibrationFactor;
-        // Limiter aux valeurs positives
         forceKg = max(0.0f, forceKg);
       } else {
         forceKg = 0.0;
       }
 
-      weightCharacteristic.writeValue(forceKg);
+      weightCharacteristic.writeValue(forceKg); // Plus d'erreur ici !
 
-      Serial.print("Force: ");
-      Serial.print(forceKg, 3);
-      Serial.print(" kg (raw: ");
-      Serial.print(forceRaw);
-      Serial.println(")");
-
-      delay(100); // Délai entre les lectures
+      delay(100); 
     }
 
     Serial.print("Déconnecté de: ");
@@ -216,7 +179,6 @@ void loop() {
   }
 }
 
-// Callback pour le microphone PDM
 void onPDMdata() {
   int bytesAvailable = PDM.available();
   PDM.read(sampleBuffer, bytesAvailable);

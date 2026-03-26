@@ -73,7 +73,6 @@ class ArduinoSensorReceiver:
             print("\nServices disponibles:")
             for service in services:
                 print(f"  - {service.uuid}")
-
             # S'abonner aux notifications des capteurs
             try:
                 await client.start_notify(ACCEL_CHAR_UUID, self.accel_callback)
